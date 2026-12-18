@@ -1,8 +1,11 @@
-"""Cho mô hình thi rồi chấm điểm:  python test.py          (chạy thử vài ảnh: python test.py --thu 5)
+"""Cho mô hình thi rồi chấm điểm:
+    python test.py               Direct: đưa thẳng ảnh vào model             -> results/
+    python test.py --denoise     Denoise-then-Fuse: lọc NLM rồi vào model    -> results_denoise/
+    thêm --thu 5                 chỉ chạy thử 5 ảnh mỗi phần
 
 Đề thi có 907 ảnh: 361 ảnh sạch, và 182 ảnh đêm ở ba mức nhiễu. Ảnh ghép LUÔN được so với ảnh gốc SẠCH: chép nhiễu sang là mất điểm.
-Ghi vào results/ :
-    DIEM.md                            bảng điểm để đọc
+Mỗi thư mục kết quả có:
+    RESULTS.md                            bảng điểm để đọc
     diem_tung_anh.csv, phep_thu.csv    điểm của từng ảnh
     mau/                               vài ảnh màu để nhìn
     sach, nhieu15, nhieu25, nhieu50    toàn bộ ảnh ghép (không đưa lên GitHub vì nặng)
@@ -14,19 +17,31 @@ import numpy as np, cv2
 from data import *
 import metrics
 sys.stdout.reconfigure(encoding='utf-8')
-TRONG_SO, KQ = os.path.join(ROOT, 'log', 'final.pth'), os.path.join(ROOT, 'results')
+LOC = '--denoise' in sys.argv
+TRONG_SO, KQ = os.path.join(ROOT, 'log', 'final.pth'), os.path.join(ROOT, 'results_denoise' if LOC else 'results')
 MAU = ['00758N.png', '01004N.png', '01250N.png', '00882N.png']
 CHUAN = ['VIF', 'Qabf', 'SCD', 'MI', 'SSIM', 'Nabf']                        # 6 thước đo chuẩn trong ngành
-BA = {'nhieu_lot_qua': 'Nhiễu lọt qua', 'chi_tiet_con_giu': 'Chi tiết còn giữ', 'nguoi_noi_bat': 'Người nổi bật'}       # 3 phép thử nhóm tự đặt
+BA = {'nhieu_lot_qua': 'Noise leakage ↓', 'chi_tiet_con_giu': 'Detail retention ↑', 'nguoi_noi_bat': 'Person saliency ↑'}       # 3 metric nhóm tự định nghĩa
 
 
 # ------------------------------------------------------------------ 1. ghép ảnh
+def loc_nhieu(x):
+    """Bộ lọc nhiễu kiểu cũ Non-Local Means (2005), không phải AI, không học gì. Tự đoán mức nhiễu từ chính bức ảnh; ảnh sạch thì để nguyên."""
+    s = float(np.median(np.abs(cv2.Laplacian(x.astype(np.float32), cv2.CV_32F))) / 0.6745 / np.sqrt(20))
+    return cv2.fastNlMeansDenoising(x, None, h=0.9 * s, templateWindowSize=5, searchWindowSize=15) if s > 2 else x
+
+
+def loc_mau(rgb):          # lọc riêng độ sáng và hai kênh màu
+    return cv2.cvtColor(cv2.merge([loc_nhieu(c) for c in cv2.split(cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb))]), cv2.COLOR_YCrCb2RGB)
+
+
 def mo_mang():
     """-> hàm(ảnh thường, ảnh nhiệt) trả về (ảnh ghép xám để chấm, ảnh ghép màu để nhìn), đều uint8."""
     import torch, model
     mang, f = model.mo(TRONG_SO, 'cuda' if torch.cuda.is_available() else 'cpu')
 
     def run(rgb, ir):
+        if LOC: rgb = loc_mau(rgb)
         with torch.no_grad(): x = f(rgb, ir).float().cpu().numpy() * 255
         hong = ~np.isfinite(x); run.co_loi = bool(hong.any()); x = np.clip(np.round(np.where(hong, 0, x)), 0, 255).astype(np.uint8)
         if x.ndim == 3: c = x.transpose(1, 2, 0); return gray(c), c             # mô hình ra thẳng ảnh màu
@@ -141,23 +156,26 @@ def cham():
 
 
 def viet_bang(D):
-    so = lambda x: '' if x is None else f'{x:.3f}'.replace('.', ','); pt = lambda x, n=1: '' if x is None else f'{x * 100:.{n}f}%'.replace('.', ',')
-    hang = [('sach', 'Ảnh sạch, cả ngày lẫn đêm (361 cặp)'), ('dem', 'Ảnh sạch, chỉ ban đêm (182 cặp)'), ('nhieu15', 'Đêm, nhiễu nhẹ (σ = 15)'), ('nhieu25', 'Đêm, nhiễu vừa (σ = 25)'), ('nhieu50', 'Đêm, nhiễu nặng (σ = 50)')]
-    md = ['# Bảng điểm', '', '↑ là cao thì tốt, ↓ là thấp thì tốt. Ảnh ghép luôn được so với ảnh gốc sạch. Ý nghĩa từng cột ghi trong [README](../README.md).', '',
-          '| Phần thi | Nhiễu lọt qua ↓ | Chi tiết còn giữ ↑ | Người nổi bật ↑ | ' + ' | '.join(f"{k} {'↓' if k == 'Nabf' else '↑'}" for k in CHUAN) + ' |', '|---|' + '---:|' * 9]
-    md += [f'| {t} | ' + ' | '.join([pt(D.get((s, k)) if s != 'sach' else None) for k in BA] + [so(D.get((s, k))) for k in CHUAN]) + ' |' for s, t in hang]
+    so = lambda x: '' if x is None else f'{x:.3f}'; pt = lambda x, n=1: '' if x is None else f'{x * 100:.{n}f}%'
+    md = ['# Results: ' + ('Denoise-then-Fuse (NLM → model)' if LOC else 'Direct (model only)'), '', 'Mọi metric đều tính so với ảnh gốc **sạch**. ↑ càng cao càng tốt, ↓ càng thấp càng tốt.', '',
+          '| Test set | Pairs | ' + ' | '.join(f"{k} {'↓' if k == 'Nabf' else '↑'}" for k in CHUAN) + ' | ' + ' | '.join(BA.values()) + ' |', '|---|' + '---:|' * 10]
+    for s, t, n in (('sach', 'Clean, day + night', 361), ('dem', 'Clean, night', 182), ('nhieu15', 'Noisy night, σ = 15', 182), ('nhieu25', 'Noisy night, σ = 25', 182), ('nhieu50', 'Noisy night, σ = 50', 182)):
+        md.append(f'| {t} | {n} | ' + ' | '.join([so(D.get((s, k))) for k in CHUAN] + [pt(D.get((s, k)) if s != 'sach' else None) for k in BA]) + ' |')
+    md += ['', '## Metrics', '', '- **VIF, Qabf, SCD, MI, SSIM, Nabf:** metric chuẩn của image fusion, công thức trong `metrics.py`. SSIM và Nabf đã sửa hai lỗi của toolkit gốc nên không so trực tiếp với số trong paper khác.',
+           '- **Noise leakage:** fuse cùng một cảnh hai lần với noise khác nhau, đo phần khác biệt còn lại ở output. 0% là khử hết noise.', '- **Detail retention:** xoá chi tiết nhỏ ở input, đo output thay đổi theo bao nhiêu. 100% là giữ hết detail.',
+           '- **Person saliency:** xác suất một pixel trên người sáng hơn nền xung quanh. 50% là chìm hẳn vào nền.', '', 'Ba metric cuối do nhóm tự định nghĩa, đo trên ảnh đêm.']
     info, J = load_json(os.path.join(KQ, 'thong_tin.json')), [load_json(p) for p in sorted(glob.glob(os.path.join(ROOT, 'log', '**', 'ket_qua_train.json'), recursive=True))]
     den, n = max(D[s, 'den_kit'] for s in SETS), len(info['anh_loi_nan'])
-    K = [('Học đủ số vòng', bool(J) and all(j['vong'] >= j['vong_du_kien'] for j in J), ' và '.join(f"{j['vong']}/{j['vong_du_kien']}" for j in J)), ('Số bước bị loạn số lúc học', all(j['buoc_hong'] <= max(5, j['buoc'] // 1000) for j in J), ' và '.join(str(j['buoc_hong']) for j in J)),
-         ('Số ảnh ghép bị lỗi', n == 0, str(n)), ('Điểm ảnh bị tô đen oan', den < .01, pt(den, 2)), ('Có dùng ảnh thường không? Chi tiết còn giữ', D['dem', 'chi_tiet_con_giu'] > .15, pt(D['dem', 'chi_tiet_con_giu'], 0)),
-         ('Có dùng ảnh nhiệt không? Người nổi bật (riêng ảnh thường chỉ 39%)', D['dem', 'nguoi_noi_bat'] > .54, pt(D['dem', 'nguoi_noi_bat'], 0))]
-    md += ['', '## Mô hình có hỏng không?', '', '| Kiểm tra | Số đo | |', '|---|---|---|'] + [f"| {t} | {x} | {'đạt' if ok else '**TRƯỢT**'} |" for t, ok, x in K] + ['', f"Mô hình có {info['tham_so']:,} tham số".replace(',', '.') + (f", ghép một ảnh mất {info['ms_moi_anh']:.0f} ms trên {info['gpu']}." if info.get('ms_moi_anh') else '.')]
-    with open(os.path.join(KQ, 'DIEM.md'), 'w', encoding='utf-8', newline='\n') as f: f.write('\n'.join(md) + '\n')
-    print('Kiểm tra mô hình: ' + ('đạt hết' if all(ok for _, ok, _ in K) else 'CÓ CHỖ TRƯỢT, xem results/DIEM.md')); print('-> results/DIEM.md')
+    K = [('Training hoàn tất (epoch)', bool(J) and all(j['vong'] >= j['vong_du_kien'] for j in J), ' và '.join(f"{j['vong']}/{j['vong_du_kien']}" for j in J)), ('Bước train bị NaN', all(j['buoc_hong'] <= max(5, j['buoc'] // 1000) for j in J), ' và '.join(str(j['buoc_hong']) for j in J)),
+         ('Output bị NaN (ảnh)', n == 0, str(n)), ('Pixel bị tô đen sai', den < .01, pt(den, 2)), ('Có dùng ảnh visible (detail retention > 15%)', D['dem', 'chi_tiet_con_giu'] > .15, pt(D['dem', 'chi_tiet_con_giu'], 0)),
+         ('Có dùng ảnh infrared (person saliency > 54%)', D['dem', 'nguoi_noi_bat'] > .54, pt(D['dem', 'nguoi_noi_bat'], 0))]
+    md += ['', '## Sanity check', '', '| Check | Value | |', '|---|---|---|'] + [f"| {t} | {x} | {'pass' if ok else '**FAIL**'} |" for t, ok, x in K] + ['', f"Params: {info['tham_so'] / 1e6:.2f}M" + (f". Inference: {info['ms_moi_anh']:.0f} ms/image (640×480, {info['gpu']})." if info.get('ms_moi_anh') else '.')]
+    with open(os.path.join(KQ, 'RESULTS.md'), 'w', encoding='utf-8', newline='\n') as f: f.write('\n'.join(md) + '\n')
+    print('Sanity check: ' + ('pass' if all(ok for _, ok, _ in K) else 'CÓ CHỖ FAIL, xem RESULTS.md')); print(f'-> {os.path.basename(KQ)}/RESULTS.md')
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--thu', type=int, default=0, help='chỉ ghép thử chừng này ảnh mỗi phần, không chấm'); ap.add_argument('--chi-ghep', action='store_true'); ap.add_argument('--chi-cham', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('--thu', type=int, default=0, help='chỉ ghép thử chừng này ảnh mỗi phần, không chấm'); ap.add_argument('--denoise', action='store_true', help='lọc nhiễu trước rồi mới đưa vào mô hình'); ap.add_argument('--chi-ghep', action='store_true'); ap.add_argument('--chi-cham', action='store_true')
     a = ap.parse_args()
     if not a.chi_cham: ghep(a.thu)
     if not a.chi_ghep and not a.thu: cham()

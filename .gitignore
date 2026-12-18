@@ -17,7 +17,7 @@ dang_chay*.pth
 moc_vong_*.pth
 
 # ảnh ghép: hàng nghìn ảnh, chạy lại là có. Chỉ giữ một cảnh mẫu
-/*/results/sach/
-/*/results/nhieu*/
-/*/results/mau/*
-!/*/results/mau/*_00882N.png
+/*/results*/sach/
+/*/results*/nhieu*/
+/*/results*/mau/*
+!/*/results*/mau/*_00882N.png

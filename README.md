@@ -1,18 +1,17 @@
-# Hợp nhất ảnh nhiệt và ảnh thường bị nhiễu cho giám sát ban đêm
+# Infrared–Visible Image Fusion under Night-time Noise
 
-Mỗi thư mục là một mô hình, **độc lập hoàn toàn**: kéo một thư mục về là đủ code, trọng số, nhật ký huấn luyện và bảng điểm của chính nó.
+Course project (Machine Learning). Đánh giá các model image fusion khi ảnh visible ban đêm bị noise, với hai pipeline: **Direct** (đưa thẳng vào model) và **Denoise-then-Fuse** (lọc noise trước).
 
-| Thư mục | Mô hình | Tình trạng |
+| Model | Paper | Status |
 |---|---|---|
-| [SIBA](SIBA/) | lấy ảnh nhiệt làm bản đồ chú ý, chỉ biết ghép | xong |
-| [RPFNet](RPFNet/) | siêu nhẹ, chỉ biết ghép | xong |
+| [SIBA](SIBA/) | ICCV 2025 | done |
+| [RPFNet](RPFNet/) | ACM MM 2025 | done |
 
-Chỉ lấy một thư mục, ví dụ SIBA:
+Mỗi folder độc lập, có đủ code, checkpoint, training log và results. Lấy riêng một folder:
 
 ```bash
 git clone --filter=blob:none --sparse https://github.com/NguyenDoanThanhHoang/MachineLearning.git
-cd MachineLearning
-git sparse-checkout set SIBA
+cd MachineLearning && git sparse-checkout set SIBA
 ```
 
-Hoặc bấm **Code**, **Download ZIP**, giải nén rồi lấy thư mục cần dùng.
+Hoặc **Code → Download ZIP**, giải nén và lấy folder cần dùng.

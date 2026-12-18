@@ -1,83 +1,87 @@
-# SIBA
+# SIBA: Infrared–Visible Image Fusion under Night-time Noise
 
-Lấy chính ảnh nhiệt làm bản đồ chỉ chỗ cần nhìn kỹ trong ảnh thường, rồi làm ngược lại. Mô hình nhỏ, chỉ biết ghép, không biết khử nhiễu.
+Retrain [SIBA](https://openaccess.thecvf.com/content/ICCV2025/papers/Wang_The_Source_Image_is_the_Best_Attention_for_Infrared_and_ICCV_2025_paper.pdf) (ICCV 2025) from scratch trên dataset MSRS, rồi đánh giá độ bền (robustness) khi ảnh visible ban đêm bị noise.
 
-- **Vai trò:** mốc so sánh, kiểu "giữ lại mọi thứ".
-- **Tình trạng:** đã huấn luyện xong, 60/60 vòng, 22 phút trên GPU A10.
-- **Bài báo:** The Source Image is the Best Attention for Infrared and Visible Image Fusion, ICCV 2025 ([đọc bài](https://openaccess.thecvf.com/content/ICCV2025/papers/Wang_The_Source_Image_is_the_Best_Attention_for_Infrared_and_ICCV_2025_paper.pdf)).
+![Qualitative result](results/qualitative.png)
 
-## Kết quả
+## Overview
 
-| Trên 361 ảnh sạch | VIF | Qabf | SCD |
-|---|---:|---:|---:|
-| Ta huấn luyện | 1,077 | 0,716 | 1,685 |
-| Trọng số bài báo công bố, ta tự chấm | 1,064 | 0,718 | 1,708 |
-| Số in trong bài báo | 1,061 | 0,715 | 1,700 |
+- **Task:** Infrared–Visible Image Fusion (IVIF). Input là một cặp ảnh infrared và visible, output là một ảnh fused giữ được cả target nóng (người, xe) lẫn scene detail.
+- **Model:** SIBA dùng chính ảnh infrared và visible làm attention map cho nhau (cross-attention).
+- **Problem:** SIBA được thiết kế và train trên ảnh sạch. Khi ảnh visible bị noise, model không phân biệt được noise với detail thật.
+- **Approach:** giữ nguyên model, so sánh hai pipeline ở bước inference:
+  - `Direct`: noisy visible + infrared → SIBA
+  - `Denoise-then-Fuse`: noisy visible → Non-Local Means (NLM) → SIBA
+- **Finding:** ở σ = 25, Denoise-then-Fuse giảm noise leakage từ 97% xuống 28%, VIF từ 0.310 lên 0.735, detail retention từ 92% xuống 86%.
 
-Ba dòng gần như trùng nhau: huấn luyện lại đúng, và bộ chấm điểm của ta cũng đúng.
+## Experimental Setup
 
-Khi ảnh bị nhiễu thì SIBA chép gần như nguyên nhiễu sang: ở mức nhiễu vừa, 97% nhiễu lọt qua.
+| | |
+|---|---|
+| Training data | MSRS train split, 1,083 pairs, **không thêm noise** |
+| Training config | from scratch, no pretrained weights; 60 epochs, batch 4, patch 128×128, Adam lr 1e-4 (×0.5 mỗi 25 epochs) |
+| Training cost | 22 phút trên NVIDIA A10 |
+| Test data | MSRS test split: 361 clean pairs, và 182 night pairs thêm Gaussian noise σ = 15, 25, 50 vào ảnh visible |
+| Denoiser | NLM, classical filter, không có tham số học |
+| Khác paper gốc | không dùng thêm 200 cặp RoadScene để train; thêm noisy test set và pipeline Denoise-then-Fuse |
 
-Bảng điểm đầy đủ: [results/DIEM.md](results/DIEM.md). Ảnh ghép một cảnh đêm khi sạch và khi nhiễu vừa:
+## Results
 
-![Ảnh sạch](results/mau/sach_00882N.png)
-![Nhiễu vừa](results/mau/nhieu25_00882N.png)
+182 cặp ảnh đêm, mọi metric tính so với ảnh gốc sạch.
 
-## Nhật ký huấn luyện
+| Test set | Pipeline | VIF ↑ | Qabf ↑ | SSIM ↑ | Noise leakage ↓ | Detail retention ↑ | Person saliency ↑ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Clean | Direct | 1.154 | 0.698 | 0.770 | – | 97% | 87% |
+| σ = 15 | Direct | 0.485 | 0.362 | 0.460 | 91% | 95% | 84% |
+| σ = 15 | Denoise-then-Fuse | 0.867 | 0.544 | 0.746 | 30% | 90% | 87% |
+| σ = 25 | Direct | 0.310 | 0.259 | 0.268 | 97% | 92% | 81% |
+| σ = 25 | Denoise-then-Fuse | 0.735 | 0.478 | 0.710 | 28% | 86% | 87% |
+| σ = 50 | Direct | 0.173 | 0.154 | 0.101 | 100% | 84% | 73% |
+| σ = 50 | Denoise-then-Fuse | 0.442 | 0.336 | 0.574 | 26% | 73% | 85% |
 
-![Biểu đồ sai số](log/bieu_do.png)
+Full metrics và định nghĩa: [Direct](results/RESULTS.md), [Denoise-then-Fuse](results_denoise/RESULTS.md).
 
-Sai số giảm từ 0,0933 xuống 0,0291 rồi chững lại (mấy vòng cuối chỉ đổi 0,4%), không có bước nào bị lỗi. Dưới đây là vòng 1 và vòng 60; mỗi tấm gồm ảnh nhiệt, ảnh thường bị nhiễu, và ảnh mô hình ghép ra:
-
-![Vòng 1](log/xem_thu/vong_001.png)
-![Vòng 60](log/xem_thu/vong_060.png)
-
-## Cách huấn luyện
-
-Đúng như bài báo: 60 vòng, mỗi lô 4 mảnh 128 x 128, tốc độ học 1e-4, giảm một nửa sau mỗi 25 vòng. Khác một chỗ: chỉ học trên MSRS, không thêm 200 cặp ảnh RoadScene, để mọi mô hình trong đồ án học chung một bộ ảnh.
-
-## Cách chạy
-
-Đứng trong thư mục này mà gõ. Thư mục đã có đủ code, trọng số và điểm; chỉ bộ ảnh MSRS (0,7 GB) là phải tải thêm bằng lệnh `data.py`.
+## Quick Start
 
 ```bash
-pip install -r requirements.txt     # cài PyTorch trước, đúng bản cho GPU của máy
-python data.py                      # tải bộ ảnh, tạo ảnh nhiễu, xem máy có đủ điều kiện không
-python test.py --thu 5              # ghép thử 5 ảnh mỗi phần thi
-python test.py                      # ghép đủ 907 ảnh rồi chấm điểm
-python train.py                     # huấn luyện. Bị ngắt thì gõ lại, máy học tiếp từ chỗ dừng
+pip install -r requirements.txt   # cài PyTorch trước, đúng bản CUDA
+python data.py                    # download MSRS (0.7 GB) và tạo noisy test set
+python test.py                    # Direct: inference + evaluation
+python test.py --denoise          # Denoise-then-Fuse
+python train.py                   # retrain (đổi tên thư mục log/ trước)
 ```
 
-Trọng số đã có sẵn nên `train.py` sẽ báo "đã huấn luyện xong". Muốn huấn luyện lại từ đầu thì đổi tên thư mục `log/` trước. Không có GPU thì xem đầu file `modal_app.py` để thuê máy.
+Checkpoint đã train có sẵn ở `log/final.pth`. Không có GPU thì chạy trên Modal, xem hướng dẫn đầu file `modal_app.py`.
 
-## Các cột điểm nghĩa là gì?
+## Structure
 
-Bài thi có 361 cặp ảnh sạch và 182 cặp ảnh đêm ở ba mức nhiễu. Ảnh ghép **luôn được so với ảnh gốc sạch**: chép nhiễu sang là mất điểm.
+```
+SIBA/
+├── model.py, loss.py        network, loss functions
+├── train.py, trainer.py     training
+├── test.py, metrics.py      inference, evaluation
+├── data.py                  dataset download, loading, noise
+├── modal_app.py             cloud GPU (Modal)
+├── log/                     checkpoint, training log, loss curve
+├── results/                 Direct
+└── results_denoise/         Denoise-then-Fuse
+```
 
-| Cột | Hỏi điều gì |
-|---|---|
-| Nhiễu lọt qua ↓ | Đưa cùng một cảnh hai lần với hạt nhiễu khác nhau; hai ảnh ra khác nhau bao nhiêu thì nhiễu lọt qua bấy nhiêu |
-| Chi tiết còn giữ ↑ | Xoá chi tiết nhỏ khỏi ảnh vào thì ảnh ra đổi theo được bao nhiêu phần |
-| Người nổi bật ↑ | Bao nhiêu phần trăm số lần điểm trên người sáng hơn nền ngay cạnh; 50% là chìm hẳn |
-| VIF, SSIM, Qabf, SCD, MI ↑ | Thước đo chuẩn của ngành: giữ được bao nhiêu thông tin, cấu trúc, đường nét của hai ảnh nguồn |
-| Nabf ↓ | Đường nét giả, không có thật |
+## Limitations
 
-Ba cột đầu do nhóm tự đặt. Cột SSIM và Nabf không so được với số trong bài báo khác, vì ta đã sửa hai lỗi của bộ chấm gốc (ghi ở đầu `metrics.py`).
+- Noise là synthetic Gaussian, chưa thử với noise thật của camera.
+- Metrics tính trên kênh luminance, không đánh giá màu.
+- Kết quả từ một lần train (seed 0).
 
-## Trong thư mục có gì
+## Citation
 
-| File | Là gì |
-|---|---|
-| `model.py`, `loss.py` | mạng và sai số |
-| `train.py`, `trainer.py` | huấn luyện |
-| `test.py`, `metrics.py` | ghép ảnh thi và chấm điểm |
-| `data.py` | tải và đọc bộ ảnh |
-| `modal_app.py` | chạy trên máy thuê modal.com |
-| `log/` | nhật ký huấn luyện; `final.pth` là trọng số, `nhat_ky.csv` là số liệu từng vòng |
-| `results/` | bảng điểm `DIEM.md`, điểm từng ảnh, ảnh mẫu |
+Network và loss dựa trên code chính thức của paper.
 
-## Lưu ý khi viết báo cáo
-
-- Trọng số do nhóm tự huấn luyện từ đầu, chỉ trên MSRS (1.083 cặp để học, 361 cặp để thi), không dùng gì học sẵn. Mới huấn luyện một lần.
-- Nhiễu là nhiễu nhân tạo, và ta chỉ chấm độ sáng, không chấm màu.
-- Mạng và sai số dựa trên code mà tác giả công bố kèm bài báo, nên báo cáo phải trích dẫn bài báo ở đầu trang.
+```bibtex
+@inproceedings{wang2025siba,
+  title     = {The Source Image is the Best Attention for Infrared and Visible Image Fusion},
+  author    = {Wang, Song and Han, Xie and Kuang, Liqun and others},
+  booktitle = {ICCV},
+  year      = {2025}
+}
+```
