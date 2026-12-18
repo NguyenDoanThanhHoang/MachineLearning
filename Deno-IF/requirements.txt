@@ -1,0 +1,9 @@
+# Cài PyTorch TRƯỚC, chọn đúng bản cho GPU của máy: https://pytorch.org/get-started/locally/
+# Đã chạy với Python 3.11 và 3.13, torch 2.6.0, numpy 2.3.4
+torch>=2.2
+numpy>=1.26          # muốn ảnh nhiễu giống hệt bản gốc thì cài numpy==2.3.4
+scipy
+opencv-python-headless>=4.8,<5
+einops
+kornia>=0.7
+matplotlib

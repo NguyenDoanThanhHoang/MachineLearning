@@ -1,11 +1,12 @@
 # Infrared–Visible Image Fusion under Night-time Noise
 
-Course project (Machine Learning). Đánh giá các model image fusion khi ảnh visible ban đêm bị noise, với hai pipeline: **Direct** (đưa thẳng vào model) và **Denoise-then-Fuse** (lọc noise trước).
+Course project (Machine Learning). Đánh giá các model image fusion khi ảnh visible ban đêm bị noise, theo ba hướng: **Direct** (đưa thẳng vào model), **Denoise-then-Fuse** (lọc noise trước) và **Joint** (khử noise và fuse trong cùng một model).
 
-| Model | Paper | Status |
-|---|---|---|
-| [SIBA](SIBA/) | ICCV 2025 | done |
-| [RPFNet](RPFNet/) | ACM MM 2025 | done |
+| Model | Paper | Approach | Status |
+|---|---|---|---|
+| [SIBA](SIBA/) | ICCV 2025 | Direct, Denoise-then-Fuse | done |
+| [RPFNet](RPFNet/) | ACM MM 2025 | Direct, Denoise-then-Fuse | done |
+| [Deno-IF](Deno-IF/) | NeurIPS 2025 | Joint, không cần clean target | done |
 
 Mỗi folder độc lập, có đủ code, checkpoint, training log và results. Lấy riêng một folder:
 
