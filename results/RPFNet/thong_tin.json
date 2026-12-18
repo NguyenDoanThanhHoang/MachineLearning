@@ -1,0 +1,8 @@
+{
+ "trong_so": "RPFNet/log/final.pth",
+ "sha256": "0a7eee15428f56fe4ab7584a68e16165a33cbce6c2b6de1778639ebd7709dad7",
+ "tham_so": 72074,
+ "anh_loi_nan": [],
+ "ms_moi_anh": 42.04239845275879,
+ "gpu": "NVIDIA A10G"
+}

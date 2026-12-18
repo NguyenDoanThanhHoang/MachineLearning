@@ -1,0 +1,10 @@
+{
+ "model": "SIBA",
+ "seed": 0,
+ "epochs": 60,
+ "batch": 4,
+ "patch": 128,
+ "lr": 0.0001,
+ "torch": "2.6.0+cu124",
+ "gpu": "NVIDIA A10"
+}

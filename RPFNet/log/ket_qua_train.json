@@ -1,0 +1,10 @@
+{
+ "gio": 0.6333849314848582,
+ "vong": 100,
+ "vong_du_kien": 100,
+ "buoc": 21200,
+ "buoc_hong": 0,
+ "vram_GiB": 3.0825977325439453,
+ "gpu": "NVIDIA A10",
+ "seed": 0
+}

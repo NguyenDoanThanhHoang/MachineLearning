@@ -1,0 +1,11 @@
+{
+ "model": "RPFNet",
+ "seed": 0,
+ "epochs": 100,
+ "batch": 16,
+ "patch": 128,
+ "n_crops": 3383,
+ "lr": 0.001,
+ "torch": "2.6.0+cu124",
+ "gpu": "NVIDIA A10"
+}
