@@ -228,7 +228,7 @@ class AuxiliaryDecoder(nn.Module):
 def mo(trong_so, may):
     """Mở mạng đã huấn luyện. Trả về (mạng, hàm ghép): ảnh thường RGB và ảnh nhiệt vào, độ sáng của ảnh ghép ra.
     KHÔNG gọi eval(): bài báo cho mạng tự chuẩn hoá theo chính bức ảnh đang xử lý. Gọi eval() là ra điểm khác hẳn (xem README)."""
-    from common import vao, gray
+    from data import vao, gray
     m = FusionNetwork(); m.load_state_dict(torch.load(trong_so, map_location='cpu', weights_only=True)['model']); m = m.to(may).train()
     for b in m.modules():
         if isinstance(b, nn.BatchNorm2d): b.momentum = 0.0        # không cho ảnh trước ảnh hưởng ảnh sau

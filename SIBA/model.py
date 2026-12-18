@@ -385,6 +385,6 @@ class SIBA(nn.Module):
 
 def mo(trong_so, may):
     """Mở mạng đã huấn luyện. Trả về (mạng, hàm ghép): ảnh thường RGB và ảnh nhiệt vào, độ sáng của ảnh ghép ra."""
-    from common import vao, gray
+    from data import vao, gray
     m = SIBA().to(may).eval(); m.load_state_dict(torch.load(trong_so, map_location=may, weights_only=True)['model'])
     return m, lambda rgb, ir: m(vao(ir, may), vao(gray(rgb), may)).clamp(0, 1)[0, 0]

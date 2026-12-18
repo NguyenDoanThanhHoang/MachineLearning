@@ -1,10 +1,10 @@
-"""Huấn luyện RPFNet từ đầu trên MSRS:  python run.py train RPFNet
+"""Huấn luyện RPFNet từ đầu trên MSRS:  python train.py
 100 vòng, mỗi lô 16 trong 3.383 mảnh 128 x 128, Adam 1e-3, giảm một nửa ở vòng 20, 40, 60, 80: đúng như bài báo. Khác bài báo: mảnh cắt từ MSRS thay vì FLIR (chung một bộ ảnh)."""
-import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chung'))
+import os
 import numpy as np, torch
 from torch.utils.data import DataLoader, TensorDataset
-from common import *
-from train_common import Trainer, doc_lenh
+from data import *
+from trainer import Trainer, doc_lenh
 from model import FusionNetwork, AuxiliaryDecoder
 from loss import M_v, IVIFLoss, SaliencySelfsupervisedLoss, FCR
 VONG, LO, MANH, SO_MANH = 100, 16, 128, 3383

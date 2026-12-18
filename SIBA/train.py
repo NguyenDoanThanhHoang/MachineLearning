@@ -1,10 +1,10 @@
-"""Huấn luyện SIBA từ đầu trên MSRS:  python run.py train SIBA
+"""Huấn luyện SIBA từ đầu trên MSRS:  python train.py
 60 vòng, mỗi lô 4 mảnh 128 x 128, Adam 1e-4, giảm một nửa sau mỗi 25 vòng: đúng như bài báo. Khác bài báo: không học thêm 200 cặp RoadScene (chung một bộ ảnh)."""
-import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chung'))
+import os
 import numpy as np, cv2, torch
 from torch.utils.data import DataLoader, Dataset
-from common import *
-from train_common import Trainer, doc_lenh, worker_seed
+from data import *
+from trainer import Trainer, doc_lenh, worker_seed
 from model import SIBA
 from loss import JointGrad, Fusionloss
 VONG, LO, MANH = 60, 4, 128

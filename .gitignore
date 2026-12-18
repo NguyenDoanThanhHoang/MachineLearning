@@ -3,26 +3,21 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
-!/requirements.txt
-!/run.py
-!/modal_app.py
 !/SIBA/
 !/RPFNet/
-!/chung/
-!/results/
 
 __pycache__/
 paper.pdf
 *.tmp
+/*/data/
 
 # đang học dở: rất nặng. Học xong thì có log/final.pth
 log_thu/
 dang_chay*.pth
 moc_vong_*.pth
-giai-doan-*/final.pth
 
 # ảnh ghép: hàng nghìn ảnh, chạy lại là có. Chỉ giữ một cảnh mẫu
-/results/*/sach/
-/results/*/nhieu*/
-/results/*/mau/*
-!/results/*/mau/*_00882N.png
+/*/results/sach/
+/*/results/nhieu*/
+/*/results/mau/*
+!/*/results/mau/*_00882N.png
