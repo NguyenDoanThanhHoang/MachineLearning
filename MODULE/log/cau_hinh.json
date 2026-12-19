@@ -1,0 +1,14 @@
+{
+ "model": "MODULE",
+ "seed": 0,
+ "epochs": 900,
+ "batch": 24,
+ "patch": 64,
+ "lr": 0.001,
+ "milestones": [
+  15000,
+  25000
+ ],
+ "torch": "2.6.0+cu124",
+ "gpu": "NVIDIA L40S"
+}

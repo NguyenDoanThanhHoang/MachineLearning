@@ -1,0 +1,17 @@
+{
+ "model": "DSPFusion giai doan 2",
+ "seed": 0,
+ "epochs": 25,
+ "buoc_moi_vong": 1000,
+ "batch": [
+  4,
+  3
+ ],
+ "patch": [
+  224,
+  256
+ ],
+ "lr": 0.0002,
+ "torch": "2.6.0+cu124",
+ "gpu": "NVIDIA H100 80GB HBM3"
+}

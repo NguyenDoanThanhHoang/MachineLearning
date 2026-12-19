@@ -1,0 +1,10 @@
+{
+ "gio": 1.0212777083449893,
+ "vong": 25,
+ "vong_du_kien": 25,
+ "buoc": 25000,
+ "buoc_hong": 0,
+ "vram_GiB": 25.90942907333374,
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "seed": 0
+}

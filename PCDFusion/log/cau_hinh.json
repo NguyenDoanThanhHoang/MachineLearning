@@ -1,0 +1,10 @@
+{
+ "model": "PCDFusion",
+ "seed": 0,
+ "epochs": 200,
+ "batch": 16,
+ "patch": 256,
+ "lr": 0.0002,
+ "torch": "2.6.0+cu124",
+ "gpu": "NVIDIA L40S"
+}
